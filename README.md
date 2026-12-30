@@ -24,7 +24,7 @@ One DLL targets the five versions below. Runtime selection and four Address Libr
 
 ## Installation and removal
 1. Exit Skyrim. Disable older copies of UBE53Fix and any diagnostic INI overrides.
-2. Install UBE53Fix-1.0.0-R2-MO2.zip in Mod Organizer 2. Keep the included DLL and INI together. The source archive is for developers.
+2. Install UBE53Fix-1.0.0-R2-MO2.zip in Mod Organizer 2. Keep the included DLL and INI together.
 3. Launch through SKSE. To check an affected outfit, equip the top and leg piece in both orders, then remove each piece separately. Check the skin and both items.
 
 Restart Skyrim after rebuilding meshes. To uninstall, exit Skyrim and disable the mod.

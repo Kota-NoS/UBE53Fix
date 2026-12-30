@@ -22,7 +22,7 @@ One DLL targets the five versions below. Runtime selection and four Address Libr
 
 Installation and removal
 1. Exit Skyrim. Disable older copies of UBE53Fix and any diagnostic INI overrides.
-2. Install UBE53Fix-1.0.0-R2-MO2.zip in Mod Organizer 2. Keep the included DLL and INI together. The source archive is for developers.
+2. Install UBE53Fix-1.0.0-R2-MO2.zip in Mod Organizer 2. Keep the included DLL and INI together.
 3. Launch through SKSE. To check an affected outfit, equip the top and leg piece in both orders, then remove each piece separately. Check the skin and both items.
 
 Restart Skyrim after rebuilding meshes. To uninstall, exit Skyrim and disable the mod.
@@ -40,7 +40,10 @@ Exit Skyrim, open SKSE\Plugins\UBE53Fix.ini and change Diagnostics=0 to Diagnost
 The release identifies itself as 1.0.0 OverlayTest2 in the log. Include your game and SKSE versions, player or follower, outfit names, equipment order, normal equipment or overlay, TNG setup, expected result and actual result.
 
 Source and credits
-UBE53Fix-1.0.0-R2-Source.zip on this page contains the source, build instructions and licenses. Thanks to the developers of SKSE, CommonLibSSE-NG, Address Library, UBE and the libraries listed in the archive.
+Source code, build instructions and licenses are available on GitHub.
+https://github.com/Kota-NoS/UBE53Fix
+
+ Thanks to the developers of SKSE, CommonLibSSE-NG, Address Library, UBE and the libraries listed in the archive.
 
 Settings under [Fix]
 Followers=0 disables follower support. MaleUBE=0 disables corrections for male actors. Keep LegacyReservations=0 to leave legacy global changes off. Restart after changing the INI.
