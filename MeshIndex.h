@@ -9,6 +9,11 @@ using slots::U;
 struct Facts {
     U low{}, high{}, lowAttached{}, highAttached{};
     bool combined{}, singleBase{};
+    std::string plainShape{};
+    bool matchesPlain(const Facts& source) const {
+        return !low && !high && !source.low && !source.high &&
+               !plainShape.empty() && plainShape==source.plainShape;
+    }
     bool complete() const { return low && high; }
     unsigned role(U mask, bool indexedTop) const {
         if (!complete() || low!=high) return 0;
@@ -41,6 +46,7 @@ public:
         if (startup) startupIO+=std::chrono::steady_clock::now()-begin;
         Facts value{zero,one,lo.attachedParts,hi.attachedParts,
                     lo.combinedBody && hi.combinedBody,lo.baseOnly53 && hi.baseOnly53};
+        if (!zero && !one && lo.plainShape==hi.plainShape) value.plainShape=lo.plainShape;
         pairs.emplace(key,value);
         return value;
     }

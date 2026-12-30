@@ -199,8 +199,15 @@ inline void release(RE::TESDataHandler *d, RE::TESRace *race, AA *skin, bool app
                 if (!src || src->IsDeleted() || src->race==race || src->GetFile(0)!=item->GetFile(0)) continue;
                 const auto *original = src->bipedModels[1].GetModel();
                 if (!original || path != "!ube\\" + audit::normalize(original)) continue;
-                auto [low, high] = readPair(path);
-                if (structure::clothing52(owner,src->GetSlotMask().underlying(),display,low,high)) {
+                const auto pair=meshes.get(path,true);
+                const auto sourceMask=src->GetSlotMask().underlying();
+                bool plain=false;
+                if (sourceMask==owner && !pair.plainShape.empty())
+                    plain=pair.matchesPlain(meshes.get(audit::normalize(original),true));
+                if (!pair.complete())
+                    spdlog::debug("ni52 item={:08X} aa={:08X} src=[{}] pair={} matched={} {}",
+                        item->GetFormID(),part->GetFormID(),audit::numbers(sourceMask),!pair.plainShape.empty(),plain,path);
+                if (plain || structure::clothing52(owner,sourceMask,display,pair.low,pair.high)) {
                     clothingOwners.emplace(part,item);
                     spdlog::debug("ordinary52 indexed item={:08X} aa={:08X} {}",item->GetFormID(),part->GetFormID(),path);
                 }

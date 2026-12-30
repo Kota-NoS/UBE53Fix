@@ -889,7 +889,7 @@ void message(SKSE::MessagingInterface::Message *m) {
     spdlog::info("official52 recognized={} TNGcover52={}",official52!=nullptr,tngCover52!=nullptr);
     spdlog::info("TNG bridge={} cover records={} unresolved={}", hasBridge, cover53 && coverAddon,
                  unresolved);
-    spdlog::info("ready 1.0.0 OverlayTest2 apply={} UBE={} TNG={} keyword={}", apply, ubeRace && skinAA, installed,
+    spdlog::info("ready 1.0.0 Ni52Test1 apply={} UBE={} TNG={} keyword={}", apply, ubeRace && skinAA, installed,
                  tgw != nullptr);
     if (!ubeRace || !skinAA || unresolved) {
         spdlog::warn("guard: missing UBE or TNG records");
@@ -974,7 +974,7 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const SKSE::LoadInterface 
         GetPrivateProfileIntW(L"Fix", L"Diagnostics", 0, L".\\Data\\SKSE\\Plugins\\UBE53Fix.ini") == 1;
     logger->set_level(diagnostics ? spdlog::level::debug : spdlog::level::info);
     spdlog::flush_on(diagnostics ? spdlog::level::debug : spdlog::level::info);
-    spdlog::info("UBE53Fix 1.0.0 OverlayTest2 runtime={} SKSE={} branch={}",
+    spdlog::info("UBE53Fix 1.0.0 Ni52Test1 runtime={} SKSE={} branch={}",
         skse->RuntimeVersion().string("."), REL::Version::unpack(skse->SKSEVersion()).string("."),
         REL::Module::IsAE() ? "AE" : "SE");
     apply = GetPrivateProfileIntW(L"Fix", L"Apply", 0, L".\\Data\\SKSE\\Plugins\\UBE53Fix.ini") == 1;

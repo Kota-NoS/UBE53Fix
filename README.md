@@ -1,8 +1,10 @@
-# UBE53Fix 1.0.0 (R2)
+# UBE53Fix 1.0.0 (R3)
 
 [日本語](README.ja.md) · [Build and tests](BUILD.md) · [License](LICENSE.txt)
 
 Stockings disappear when you equip a top? A gap opens in the lower abdomen when you put on a leg accessory? UBE53Fix is an SKSE plugin that automatically handles supported slot 53 conflicts between UBE bodies and clothing.
+
+R3 fixes a gap in the lower abdomen that could appear when wearing slot 52 underwear with leg accessories. If the mesh lacks slot information, the plugin checks the armor records and compares the original and UBE meshes to identify supported clothing.
 
 ## What it does
 The plugin checks armor records and mesh partitions to decide when to adjust the body and clothing together. It recognizes accessories using slot 53 alone, items using 53 alongside other slots, and some torso meshes with the skin merged into slot 32. It rechecks visibility after loading a save and supports eligible UBE teammates.
@@ -24,7 +26,7 @@ One DLL targets the five versions below. Runtime selection and four Address Libr
 
 ## Installation and removal
 1. Exit Skyrim. Disable older copies of UBE53Fix and any diagnostic INI overrides.
-2. Install UBE53Fix-1.0.0-R2-MO2.zip in Mod Organizer 2. Keep the included DLL and INI together.
+2. Install UBE53Fix-1.0.0-R3-MO2.zip in Mod Organizer 2. Keep the included DLL and INI together.
 3. Launch through SKSE. To check an affected outfit, equip the top and leg piece in both orders, then remove each piece separately. Check the skin and both items.
 
 Restart Skyrim after rebuilding meshes. To uninstall, exit Skyrim and disable the mod.
@@ -39,9 +41,9 @@ Restart Skyrim after rebuilding meshes. To uninstall, exit Skyrim and disable th
 ## Reporting a problem
 Exit Skyrim, open SKSE\Plugins\UBE53Fix.ini and change Diagnostics=0 to Diagnostics=1 under [Fix]. Restart, reproduce the problem and exit. Before launching again, copy My Games\Skyrim Special Edition\SKSE\UBE53Fix.log from Documents. Check for diagnostics=true and restore Diagnostics=0. Review the log for private information before sharing.
 
-The release identifies itself as 1.0.0 OverlayTest2 in the log. Include your game and SKSE versions, player or follower, outfit names, equipment order, normal equipment or overlay, TNG setup, expected result and actual result.
+The release identifies itself as 1.0.0 Ni52Test1 in the log. Include your game and SKSE versions, player or follower, outfit names, equipment order, normal equipment or overlay, TNG setup, expected result and actual result.
 
 ## Source and credits
-The repository contains the R2 source, build instructions and third-party licenses. See [BUILD.md](BUILD.md) and [LICENSE.txt](LICENSE.txt).
+The repository contains the R3 source, build instructions and third-party licenses. See [BUILD.md](BUILD.md) and [LICENSE.txt](LICENSE.txt).
 
 

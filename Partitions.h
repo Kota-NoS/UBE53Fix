@@ -16,6 +16,7 @@ struct Report {
     U partial = 0, helpers = 0, pending = 0;
     std::string reason = "invalid";
     std::string detail;
+    std::string plainShape;
 };
 using Resolver = std::string (*)(const std::string &);
 inline U read(const std::string &path, Report *report = nullptr, Resolver resolve = nullptr) noexcept {
@@ -176,16 +177,19 @@ inline U read(const std::string &path, Report *report = nullptr, Resolver resolv
                     tags = smpx::load(file);
             }
             struct Link {
+                U material = 0xffffffffu;
                 U count = 0;
                 std::string name;
                 bool noShader = false;
             };
             std::unordered_map<U, Link> links;
+            U shapes = 0;
             for (U i = 0; i < count; i++) {
                 const auto &k = kind(i);
                 if (k != "BSTriShape" && k != "BSDynamicTriShape" && k != "BSSubIndexTriShape" &&
                     k != "BSMeshLODTriShape")
                     continue;
+                ++shapes;
                 if (sizes[i] < 100)
                     return 0;
                 f.seekg(offsets[i]);
@@ -197,6 +201,7 @@ inline U read(const std::string &path, Report *report = nullptr, Resolver resolv
                 if (skin >= count)
                     continue;
                 auto &link = links[skin];
+                if (k=="BSTriShape") link.material=shader;
                 ++link.count;
                 if (key < strings)
                     link.name = table[key];
@@ -240,6 +245,53 @@ inline U read(const std::string &path, Report *report = nullptr, Resolver resolv
                             info.detail += "[no-tag]";
                     }
                 }
+            }
+            // A regular NiSkinInstance gives NO slot mask. Keep separate evidence for
+            // matching a single textured garment to its original model at startup.
+            if (!mask && shapes==1 && special.size()==1 && xml.empty() && roots==1 &&
+                kind(special.front())=="NiSkinInstance") {
+                auto identify = [&]() -> std::string {
+                    U idx=special.front();
+                    const auto &link=links[idx];
+                    U mat=link.material;
+                    if (link.count!=1 || link.name.empty() || link.name.size()>128 ||
+                        mat>=count || kind(mat)!="BSLightingShaderProperty" || sizes[mat]<44 ||
+                        sizes[idx]<20) return {};
+                    f.seekg(offsets[idx]);
+                    U data=num(), partition=num(), root=num(), bones=num();
+                    if (data>=count || kind(data)!="NiSkinData" || sizes[data]<57 ||
+                        partition>=count || kind(partition)!="NiSkinPartition" || sizes[partition]<20 ||
+                        root>=count || kind(root)!="NiNode" || !bones || bones>4096 ||
+                        sizes[idx]!=16+4*bones) return {};
+                    for (U j=0;j<bones;++j) {
+                        U b=num();
+                        if (b>=count || kind(b)!="NiNode") return {};
+                    }
+                    f.seekg(offsets[mat]);
+                    U shaderType=num();
+                    num();
+                    if (shaderType>1 || num()!=0) return {};
+                    f.seekg(offsets[mat]+40);
+                    U tex=num();
+                    if (tex>=count || kind(tex)!="BSShaderTextureSet" || sizes[tex]<9) return {};
+                    f.seekg(offsets[tex]);
+                    if (num()!=9) return {};
+                    U len=num();
+                    if (!len || len>512 || len+40>sizes[tex]) return {};
+                    std::string diffuse(len,0);
+                    f.read(diffuse.data(),len);
+                    auto id=link.name+"|"+diffuse;
+                    for (auto &c:id) {
+                        if (!c) return {};
+                        if (c>='A' && c<='Z') c+=32;
+                        if (c=='/') c='\\';
+                    }
+                    if (!id.ends_with(".dds") || id.find("..")!=id.npos) return {};
+                    for (auto token:{"body","baseshape","skin","virtual","tng","sos","schlong","genital","actors\\"})
+                        if (id.find(token)!=id.npos) return {};
+                    return id;
+                };
+                info.plainShape=identify();
             }
             if (info.pending) {
                 info.reason = tags.empty() ? "unverified" : "mixed";

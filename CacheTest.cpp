@@ -3,6 +3,26 @@
 int main(int argc,char** argv) {
     using namespace slots;
     meshindex::Index cache;
+    meshindex::Facts plain, other;
+    plain.plainShape="garment|a.dds";
+    if (plain.matchesPlain(other) || other.matchesPlain(other) || plain.role(leg,true)) return 20;
+    other.plainShape="different|a.dds";
+    if (plain.matchesPlain(other) || !plain.matchesPlain(plain)) return 21;
+    other=plain;
+    other.low=body;
+    if (plain.matchesPlain(other)) return 22;
+    if (argc==4 && std::string_view(argv[1])=="--plain") {
+        auto probe=[](std::string path) {
+            meshindex::Index index;
+            return index.get("test_1.nif", true, [&](const std::string& key, Report* r) {
+                path[path.size()-5]=key[key.size()-5];
+                auto mask=slots::read(path,r);
+                std::cout<<path<<" "<<mask<<" "<<r->detail<<" "<<r->plainShape<<"\n";
+                return mask;
+            });
+        };
+        return probe(argv[2]).matchesPlain(probe(argv[3])) ? 0 : 23;
+    }
     unsigned calls=0;
     auto fake=[&](const std::string& p, Report* report)->U {
         ++calls;
