@@ -1,4 +1,4 @@
-UBE53Fix 1.0.0
+UBE53Fix 1.0.1
 SPDX-License-Identifier: GPL-3.0-or-later
 
 The original UBE53Fix code is distributed under the GNU General Public License, version 3 or any later version, without warranty. See COPYING.txt. The authors additionally permit linking UBE53Fix with Skyrim and SKSE and distributing the plugin for use with them. This grant does not change any third-party license.
@@ -9,4 +9,3 @@ Third-party notices
 CommonLibSSE-NG 10.1.0 uses GPL-3.0-or-later with the exceptions in ThirdParty/CommonLibSSE-NG/EXCEPTIONS.md. The MIT file in that directory is historical. See also LICENSE-hde64.txt.
 DirectXTK (oct2025), fmt (12.1.0), spdlog (1.16.0) and Valve OpenVR retain their respective licenses. See ThirdParty and the source directories.
 Game files, SKSE, Address Library databases, UBE and outfit assets are not included.
-

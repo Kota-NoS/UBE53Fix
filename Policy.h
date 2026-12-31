@@ -1,10 +1,22 @@
 #pragma once
 namespace policy {
+constexpr bool visualSolo(unsigned status,bool stagedBody,bool leg,bool empty53,bool verified53,bool safe52) {
+    return safe52 && (status==0 || (status==1 && stagedBody)) &&
+           (leg ? verified53 && !empty53 : empty53 && !verified53);
+}
+constexpr bool soloSafe(bool female,unsigned look,bool occupied53,bool safe52,bool unresolved,bool busy) {
+    return female && !look && !occupied53 && safe52 && !unresolved && !busy;
+}
 // OG restores the real item identity after creating a blank visual on slot 52.
-constexpr bool overlayBlank52(unsigned status, bool pair, bool staged52, bool femaleBlank,
+constexpr bool overlayBlank52(unsigned status, bool verifiedLook, bool staged52, bool femaleBlank,
                               bool ordinaryOwner, bool clone, bool cover53, bool unresolved) {
-    return status==1 && pair && !staged52 && femaleBlank && ordinaryOwner &&
+    return status==1 && verifiedLook && !staged52 && femaleBlank && ordinaryOwner &&
            !clone && !cover53 && !unresolved;
+}
+constexpr bool soloOverlay52(unsigned scope,unsigned staged,bool matchedTop,bool hasLeg,bool empty53,bool special) {
+    constexpr unsigned body=1u<<2, lower=(1u<<22)|(1u<<23);
+    return matchedTop && !hasLeg && empty53 && !special &&
+           (scope & lower)==lower && (staged & (body|lower))==body;
 }
 // Never skip an outstanding mask restoration or a possible OG appearance override.
 constexpr bool idle(bool active, unsigned look, bool worn53, bool worn54) {
@@ -101,5 +113,3 @@ template <class T> bool accessory53(const T *parts, int n, bool apply, bool allo
     return hidden;
 }
 } // namespace policy
-
-

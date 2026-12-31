@@ -4,6 +4,16 @@
 using namespace structure;
 int main(int argc, char **argv) {
     constexpr U mix = body | leg;
+    static_assert(independent54(otherLeg,otherLeg,otherLeg,otherLeg));
+    static_assert(!independent54(otherLeg|leg,otherLeg,otherLeg,otherLeg));
+    static_assert(!independent54(otherLeg,leg,otherLeg,otherLeg));
+    static_assert(!independent54(otherLeg,otherLeg,leg,otherLeg));
+    static_assert(!independent54(otherLeg,otherLeg,otherLeg,0));
+    static_assert(!independent54(otherLeg,otherLeg,leg,leg));
+    static_assert(soloMesh(body,extendedBody,mix,mix,true));
+    static_assert(!soloMesh(body,extendedBody,mix,body,true));
+    static_assert(!soloMesh(body,extendedBody,mix,mix,false));
+    static_assert(!soloMesh(body,extendedBody|leg,mix,mix,true));
     static_assert(clothing52(clothingSlot,clothingSlot,clothingSlot,clothingSlot,clothingSlot));
     static_assert(!clothing52(clothingSlot,leg,clothingSlot,clothingSlot,clothingSlot));
     static_assert(!clothing52(clothingSlot,clothingSlot,clothingSlot,0,clothingSlot));

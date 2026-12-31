@@ -4,6 +4,27 @@ struct Part {
     bool visible;
 };
 int main() {
+    constexpr auto full=0xffffffffu;
+    constexpr auto soloLook=policy::soloOverlay52(full,4,true,false,true,false);
+    static_assert(soloLook && policy::overlayBlank52(1,soloLook,false,true,true,false,false,false)
+        && policy::visualSolo(1,true,false,true,false,true));
+    static_assert(!policy::soloOverlay52(full,4,true,false,false,false));
+    static_assert(!policy::soloOverlay52(full,4,true,false,true,true));
+    static_assert(!policy::soloOverlay52(full,4,false,false,true,false));
+    static_assert(!policy::soloOverlay52(full,4,true,true,true,false));
+    for(unsigned bit=22;bit<=23;++bit) {
+        if(policy::soloOverlay52(full^(1u<<bit),4,true,false,true,false) ||
+           policy::soloOverlay52(full,4|(1u<<bit),true,false,true,false)) return 99;
+    }
+    static_assert(policy::visualSolo(1,true,false,true,false,true));
+    static_assert(policy::visualSolo(1,true,true,false,true,true));
+    static_assert(!policy::visualSolo(1,false,false,true,false,true));
+    static_assert(!policy::visualSolo(1,true,true,false,false,true));
+    static_assert(!policy::visualSolo(1,true,false,false,false,true));
+    static_assert(!policy::visualSolo(1,true,false,true,false,false));
+    static_assert(!policy::visualSolo(2,true,false,true,false,true));
+    for(unsigned i=0;i<64;++i)
+        if(policy::soloSafe(i&1,i&2,i&4,i&8,i&16,i&32)!=(i==9)) return 98;
     for (unsigned status=0;status<4;++status)
         for (unsigned m=0;m<128;++m)
             if (policy::overlayBlank52(status,m&1,m&2,m&4,m&8,m&16,m&32,m&64)
@@ -128,5 +149,3 @@ int main() {
     p[1].visible = false;
     return restore(p, 2, true, true, 1) ? 4 : 0;
 }
-
-

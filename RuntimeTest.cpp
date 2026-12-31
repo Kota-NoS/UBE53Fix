@@ -13,7 +13,7 @@ int inspectPlugin(const wchar_t* file) {
     auto query=reinterpret_cast<bool(*)(const SKSE::QueryInterface*,SKSE::PluginInfo*)>(GetProcAddress(dll,"SKSEPlugin_Query"));
     auto load=reinterpret_cast<bool(*)(const SKSE::LoadInterface*)>(GetProcAddress(dll,"SKSEPlugin_Load"));
     if(!data || !query || !load || data->dataVersion!=1 || data->GetPluginName()!="UBE53Fix" ||
-       data->GetPluginVersion()!=REL::Version{1,0,0,0} || data->versionIndependence!=4 ||
+       data->GetPluginVersion()!=REL::Version{1,0,1,0} || data->versionIndependence!=4 ||
        !(data->versionIndependenceEx & 2)) return 2;
     SKSE::Impl::SKSEInterface stub{};
     SKSE::PluginInfo info{};

@@ -181,7 +181,7 @@ inline void write(const fs::path &dir, const std::vector<Row> &rows,
     out.close();
     out.open(note, std::ios::binary);
     out << "\xEF\xBB\xBF"
-           "UBE53Fix 1.0.0　女性用・三人称モデル診断\r\n装備 "
+           "UBE53Fix 1.0.1　女性用・三人称モデル診断\r\n装備 "
         << armors.size() << " 件　ARMA " << addons.size() << " 件　組み合わせ " << rows.size()
         << " 行　調査NIF " << cache.size() << " 件\r\n既存補正で変更された行 " << changed
         << "\r\n\r\n補正前の所見（行数、重複あり）\r\n";

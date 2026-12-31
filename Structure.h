@@ -2,6 +2,13 @@
 #include "Partitions.h"
 namespace structure {
 using namespace slots;
+constexpr bool independent54(U owner,U addon,U low,U high) {
+    return owner==otherLeg && addon==otherLeg && low==otherLeg && high==otherLeg;
+}
+constexpr bool soloMesh(U owner,U display,U low,U high,bool base) {
+    return owner==body && (display==body || display==extendedBody) &&
+           base && low==(body|leg) && high==low;
+}
 constexpr bool crossOwner(U owner, U addon) {
     return (owner == body || owner == extendedBody) && (owner & ~addon) == 0 &&
            (addon == (body | leg) || addon == (extendedBody | leg));

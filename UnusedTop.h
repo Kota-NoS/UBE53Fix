@@ -11,6 +11,8 @@ inline std::unordered_map<AA*,meshindex::Paths> paths;
 struct LinkPair { AA *first, *second, *ube; };
 inline std::unordered_map<RE::TESObjectARMO*,LinkPair> links;
 inline std::set<AA *> crossTops;
+inline std::unordered_map<RE::TESObjectARMO*,AA*> soloBodies;
+inline std::set<AA*> soloAddons;
 inline std::unordered_map<AA *, RE::TESObjectARMO *> clothingOwners;
 inline std::unordered_map<AA *, U> unusedMasks;
 struct Verified {
@@ -169,6 +171,23 @@ inline void release(RE::TESDataHandler *d, RE::TESRace *race, AA *skin, bool app
             if (!item || item->IsDeleted() || !item->GetFile(0))
                 continue;
             const U owner = item->GetSlotMask().underlying();
+            if (owner==body && links.contains(item)) {
+                auto *aa=links.at(item).ube;
+                const auto mask=aa->GetSlotMask().underlying();
+                const auto &models=paths.at(aa);
+                if ((mask==body || mask==extendedBody) && (models.male.empty() || models.shared)) {
+                    const auto path=audit::normalize(models.female);
+                    if (path.starts_with("!ube\\") && !path.starts_with("!ube\\body\\") &&
+                        !path.starts_with("!ube\\tng\\") && !path.starts_with("!ube\\sos_addon\\")) {
+                        auto pair=meshes.get(path,true);
+                        if (structure::soloMesh(owner,mask,pair.low,pair.high,pair.singleBase)) {
+                            soloBodies.emplace(item,aa);
+                            soloAddons.insert(aa);
+                            spdlog::debug("solo32 indexed item={:08X} aa={:08X} {}",item->GetFormID(),aa->GetFormID(),path);
+                        }
+                    }
+                }
+            }
             const bool ordinaryCandidate = check52 && owner == structure::clothingSlot;
             if (!ordinaryCandidate && (structure::usage(owner) == structure::Use53::none || (owner & structure::protectedSlots)))
                 continue;
@@ -239,4 +258,3 @@ inline void release(RE::TESDataHandler *d, RE::TESRace *race, AA *skin, bool app
     spdlog::info("cache53 pairs={} sharedPathsChecked={} armorLinks={}",meshes.size(),paths.size(),links.size());
 }
 } // namespace unused
-

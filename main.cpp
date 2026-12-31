@@ -97,7 +97,7 @@ void inspect(RE::BIPOBJECT &obj, RE::TESObjectARMA *aa, bool torso, RE::NiAVObje
             if (watch)
                 spdlog::debug("visual recheck restoring {} 53 addon={:08X}", tag, aa->GetFormID());
             skin->UpdateDismemberPartion(53, true);
-            if ((normalSkin || belt54 || unused::crossTops.contains(aa)) && data.partitions == p &&
+            if (data.partitions == p &&
                 data.numPartitions == n)
             {
                 const bool ok = std::none_of(p, p + n, [](const auto &v) { return v.slot == 53 && !v.visible; });
@@ -348,6 +348,24 @@ void check(unsigned seq, const char *phase, bool loadCheck, bool retry = false) 
     }
     checkActor(pc,playerPair,phase,retry,allowStart);
 }
+// A true slot-54 garment never needs the separate 53-on-54 accessory fix.
+// Verify the live addon and both weights only for a potential solo torso.
+bool independentLeft(Armor *item, const RE::BIPOBJECT &left) {
+    auto *aa=left.addon;
+    if (!item || item->IsDeleted() || !aa || aa!=onlyUBE(item) || !linked(item,aa) ||
+        item->GetSlotMask().underlying()!=slots::otherLeg ||
+        aa->GetSlotMask().underlying()!=slots::otherLeg || !left.partClone ||
+        left.partClone->GetAppCulled()) return false;
+    auto it=unused::paths.find(aa);
+    if (it==unused::paths.end() || !it->second.matches(aa->bipedModels[0].GetModel(),
+                                                       aa->bipedModels[1].GetModel())) return false;
+    const auto path=audit::normalize(it->second.female);
+    if (!path.starts_with("!ube\\") || path.starts_with("!ube\\body\\") ||
+        path.starts_with("!ube\\tng\\") || path.starts_with("!ube\\sos_addon\\")) return false;
+    const auto pair=unused::meshes.get(path,false);
+    return structure::independent54(item->GetSlotMask().underlying(),aa->GetSlotMask().underlying(),
+                                    pair.low,pair.high);
+}
 void checkActor(RE::Actor *pc, LivePair &livePair, const char *phase, bool retry, bool allowStart) {
     const bool player=pc==RE::PlayerCharacter::GetSingleton();
     if (!pc || !pc->GetActorBase()) { livePair.revert(); return; }
@@ -363,7 +381,9 @@ void checkActor(RE::Actor *pc, LivePair &livePair, const char *phase, bool retry
     if (!b)
         return;
     auto &chest = b->objects[RE::BIPED_OBJECTS::kBody];
-    if (retry && chest.addon != skinAA && !livePair.top && !unused::crossTops.contains(chest.addon) && !unused::unusedMasks.contains(chest.addon))
+    const auto candidate=unused::soloBodies.find(chest.item ? chest.item->As<Armor>() : nullptr);
+    const bool solo32=candidate!=unused::soloBodies.end() && candidate->second==chest.addon;
+    if (retry && !unused::soloAddons.contains(chest.addon) && chest.addon != skinAA && !livePair.top && !unused::crossTops.contains(chest.addon) && !unused::unusedMasks.contains(chest.addon))
         return;
     auto &right = b->objects[RE::BIPED_OBJECTS::kModLegRight];
     auto *leg = pc->GetWornArmor(Slot::kModLegRight);
@@ -375,13 +395,34 @@ void checkActor(RE::Actor *pc, LivePair &livePair, const char *phase, bool retry
     // After a release the next scheduled pass has no live pair, even if the skin is still hidden.
     const bool soloCandidate = femaleBlankAA && policy::soloCandidate(femaleBlankAA,status,leg!=nullptr,
         !right.addon || right.addon==chest.addon,unused::crossTops.contains(chest.addon));
-    if (!diagnostics && !soloCandidate && policy::idle(livePair.top != nullptr, status, leg != nullptr, worn54 != nullptr))
+    if (!diagnostics && !solo32 && !soloCandidate && policy::idle(livePair.top != nullptr, status, leg != nullptr, worn54 != nullptr))
         return;
     auto *body = pc->GetWornArmor(Slot::kBody);
     auto *pelvis = pc->GetWornArmor(Slot::kModPelvisSecondary);
     bool special = tgw && pc->HasKeyword(tgw);
     const bool official = (cover53 && leg == cover53) || (coverAddon && right.addon == coverAddon);
     const bool model52 = bool(obj52.partClone);
+    auto &left = b->objects[RE::BIPED_OBJECTS::kModLegLeft];
+    const bool safe54=!worn54 || (solo32 && !male && independentLeft(worn54,left));
+    if (diagnostics && solo32 && worn54 && !retry)
+        spdlog::debug("solo32 worn54={:08X} independent54={}",worn54->GetFormID(),safe54);
+    if (solo32 && !leg && !status && !livePair.top && !male) {
+        auto *aa=chest.addon;
+        const auto mask=aa->GetSlotMask().underlying();
+        const bool empty52=!pelvis && !obj52.addon && !model52 && !special;
+        const bool verifiedBlank=(femaleBlankAA || (officialMale52 && obj52.addon==officialMale52)) &&
+            (!pelvis || (blankOwner && pelvis==blankOwner && femaleBlankAA)) &&
+            obj52.addon->GetSlotMask().underlying()==structure::clothingSlot &&
+            audit::emptyFemaleOverlay(true,true,obj52.addon->bipedModels[1].GetModel());
+        const bool ok=policy::soloSafe(sex==RE::SEX::kFemale,status,right.addon || right.partClone,
+            empty52 || verifiedBlank,unresolved,official || !safe54) &&
+            candidate->first==body && linked(body,aa) && body->GetSlotMask().underlying()==slots::body &&
+            (mask==slots::body || mask==slots::extendedBody) &&
+            unused::paths.at(aa).matches(aa->bipedModels[0].GetModel(),aa->bipedModels[1].GetModel()) &&
+            chest.partClone && !chest.partClone->GetAppCulled();
+        if (diagnostics) spdlog::debug("solo32 aa={:08X} empty52={} blank={} ok={} phase={}",aa->GetFormID(),empty52,verifiedBlank,ok,phase);
+        if (ok) { inspect(chest,aa,true,pc->Get3D(false),false,retry); return; }
+    }
     if (diagnostics && male && !retry)
         spdlog::debug("male53 {} chestAA={:08X} aa52={:08X} aa53={:08X} clone53={} cover={}",phase,
             chest.addon ? chest.addon->GetFormID():0,obj52.addon ? obj52.addon->GetFormID():0,
@@ -441,7 +482,19 @@ void checkActor(RE::Actor *pc, LivePair &livePair, const char *phase, bool retry
             !pelvis->IsDeleted() && pelvis->GetSlotMask().underlying() == structure::clothingSlot &&
             realAA->GetSlotMask().underlying() == structure::clothingSlot &&
             obj52.addon->GetSlotMask().underlying() == structure::clothingSlot;
-        overlayBlank = policy::overlayBlank52(status, look[0] && look[1] && look[0]!=look[1],
+        // A full OG overlay can hide both real lower garments while retaining
+        // their item IDs. Only accept a verified visual torso and vacant 53.
+        bool soloLook=false;
+        if (look[0] && !look[1] && verified && addonBlank && !model52) {
+            auto *visual=RE::TESForm::LookupByID<Armor>(look[0]);
+            auto it=unused::soloBodies.find(visual);
+            const bool matched=visual && !visual->IsDeleted() && it!=unused::soloBodies.end() &&
+                it->second==chest.addon && linked(visual,chest.addon) &&
+                visual->GetSlotMask().underlying()==slots::body;
+            soloLook=policy::soloOverlay52(look[2],look[3],matched,look[1]!=0,
+                !right.addon && !right.partClone,special);
+        }
+        overlayBlank = policy::overlayBlank52(status, soloLook || (look[0] && look[1] && look[0]!=look[1]),
             staged52, addonBlank, verified, model52, official, unresolved);
         if (diagnostics && !retry)
             spdlog::debug("overlayBlank52 accepted={} worn={:08X} indexed={} clone={} mask={:08X} visual={:08X}/{:08X} aa={:08X} blank={}",
@@ -551,7 +604,31 @@ void checkActor(RE::Actor *pc, LivePair &livePair, const char *phase, bool retry
                                   display,visible,right.addon ? right.addon->GetFormID() : 0);
         return;
     }
-    auto &left = b->objects[RE::BIPED_OBJECTS::kModLegLeft];
+    // OG restores the real item pointer after drawing. Match the resolved visual
+    // armor to the attached addon, leaving the underlying outfit untouched.
+    if (sex==RE::SEX::kFemale && body && (status==1 || leg || ordinary) &&
+        !livePair.top && safe54 && !official && !unresolved && !special) {
+        const auto it=unused::soloBodies.find(body);
+        auto *aa=chest.addon;
+        if (it!=unused::soloBodies.end() && it->second==aa && linked(body,aa) &&
+            !body->IsDeleted() && !aa->IsDeleted() && body->GetSlotMask().underlying()==slots::body) {
+            const auto mask=aa->GetSlotMask().underlying();
+            const bool blankModel=(femaleBlankAA || (officialMale52 && obj52.addon==officialMale52)) &&
+                obj52.addon->GetSlotMask().underlying()==structure::clothingSlot &&
+                audit::emptyFemaleOverlay(true,true,obj52.addon->bipedModels[1].GetModel());
+            const bool safe52=ordinary || overlayBlank || (!pelvis && !model52 && (!obj52.addon || blankModel));
+            const bool verified53=leg && owner==slots::leg && display==slots::leg && visible &&
+                right.addon && right.addon==onlyUBE(leg) && !leg->IsDeleted();
+            const bool ok=policy::visualSolo(status,look[0]==body->GetFormID(),leg!=nullptr,
+                !right.addon && !right.partClone,verified53,safe52) &&
+                (mask==slots::body || mask==slots::extendedBody) &&
+                unused::paths.at(aa).matches(aa->bipedModels[0].GetModel(),aa->bipedModels[1].GetModel()) &&
+                chest.partClone && !chest.partClone->GetAppCulled();
+            if (diagnostics) spdlog::debug("visual32 OG={} body={:08X} aa={:08X} safe52={} verified53={} ok={} phase={}",
+                status,body->GetFormID(),aa->GetFormID(),safe52,verified53,ok,phase);
+            if (ok) { inspect(chest,aa,true,pc->Get3D(false),false,retry); return; }
+        }
+    }
     const bool fix54 = !status && worn54 &&
                        policy::slot54Candidate(worn54->GetSlotMask().underlying(), worn54 == leg, protect,
                                                linked(worn54, left.addon), bool(left.partClone)) &&
@@ -889,7 +966,7 @@ void message(SKSE::MessagingInterface::Message *m) {
     spdlog::info("official52 recognized={} TNGcover52={}",official52!=nullptr,tngCover52!=nullptr);
     spdlog::info("TNG bridge={} cover records={} unresolved={}", hasBridge, cover53 && coverAddon,
                  unresolved);
-    spdlog::info("ready 1.0.0 Ni52Test1 apply={} UBE={} TNG={} keyword={}", apply, ubeRace && skinAA, installed,
+    spdlog::info("ready 1.0.1 apply={} UBE={} TNG={} keyword={}", apply, ubeRace && skinAA, installed,
                  tgw != nullptr);
     if (!ubeRace || !skinAA || unresolved) {
         spdlog::warn("guard: missing UBE or TNG records");
@@ -943,7 +1020,7 @@ bool accepted(const SKSE::QueryInterface* api) {
 }
 constexpr auto declaration = [] {
     SKSE::PluginVersionData v{};
-    v.PluginVersion({1, 0, 0, 0});
+    v.PluginVersion({1, 0, 1, 0});
     v.PluginName("UBE53Fix");
     v.AuthorName("Codex");
     v.UsesUpdatedStructs();
@@ -974,11 +1051,10 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const SKSE::LoadInterface 
         GetPrivateProfileIntW(L"Fix", L"Diagnostics", 0, L".\\Data\\SKSE\\Plugins\\UBE53Fix.ini") == 1;
     logger->set_level(diagnostics ? spdlog::level::debug : spdlog::level::info);
     spdlog::flush_on(diagnostics ? spdlog::level::debug : spdlog::level::info);
-    spdlog::info("UBE53Fix 1.0.0 Ni52Test1 runtime={} SKSE={} branch={}",
+    spdlog::info("UBE53Fix 1.0.1 runtime={} SKSE={} branch={}",
         skse->RuntimeVersion().string("."), REL::Version::unpack(skse->SKSEVersion()).string("."),
         REL::Module::IsAE() ? "AE" : "SE");
     apply = GetPrivateProfileIntW(L"Fix", L"Apply", 0, L".\\Data\\SKSE\\Plugins\\UBE53Fix.ini") == 1;
     tasks = SKSE::GetTaskInterface();
     return tasks && SKSE::GetMessagingInterface()->RegisterListener(message);
 }
-
